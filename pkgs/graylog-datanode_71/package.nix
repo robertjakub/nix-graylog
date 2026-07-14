@@ -23,7 +23,7 @@ let
   sources = {
     "x86_64-linux" = fetchurl {
       url = "https://downloads.graylog.org/releases/graylog-datanode/graylog-datanode-${version}-${gd-arch}.tgz";
-      hash = "sha256-CS5MzMVjQYoQ6gN2vXdZPArmcZKZ/vn8v92jOBDDQPc=";
+      hash = "sha256-38piftZF7Lakmm8KUPjOEOa8JtzU7muIaztBuM0j0aE=";
     };
     "aarch64-linux" = fetchurl {
       url = "https://downloads.graylog.org/releases/graylog-datanode/graylog-datanode-${version}-${gd-arch}.tgz";
