@@ -20,11 +20,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "graylog_enterprise_${lib.versions.majorMinor finalAttrs.version}";
-  version = "7.0.8";
+  version = "7.0.10";
 
   src = fetchurl {
     url = "https://packages.graylog2.org/releases/graylog-enterprise/graylog-enterprise-${finalAttrs.version}.tgz";
-    hash = "sha256-qJpIC2nkuGwwlcLrMy86VulH6ulBX0w3qE6D9YIotcg=";
+    hash = "sha256-olneddk5BHQpYQES5ldxNfoMEKqpmqqs219LIMoio/A=";
   };
 
   dontBuild = true;

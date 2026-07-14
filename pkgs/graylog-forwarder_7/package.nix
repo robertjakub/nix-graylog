@@ -8,11 +8,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "graylog-forwarder_${lib.versions.majorMinor finalAttrs.version}";
-  version = "7.3";
+  version = "7.5";
 
   src = fetchurl {
     url = "https://downloads.graylog.org/releases/cloud/forwarder/${finalAttrs.version}/graylog-forwarder-${finalAttrs.version}-bin.tar.gz";
-    hash = "sha256-c0JGlfWW5TR8UdisY/cue5VwnEt3RKAEiaqDqDO+DHc=	";
+    hash = "sha256-ZLjUmoJXiop+gqXdjTlXHP8Zd8CRHrjAfsvthUnmCLA=";
   };
 
   dontBuild = true;

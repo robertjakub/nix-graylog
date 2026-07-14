@@ -9,7 +9,7 @@
   gnugrep,
 }:
 let
-  version = "7.1.3";
+  version = "7.1.5";
   opensearch-version = "2.19.5";
 
   currentSystem = stdenv.hostPlatform.system;
@@ -23,11 +23,11 @@ let
   sources = {
     "x86_64-linux" = fetchurl {
       url = "https://downloads.graylog.org/releases/graylog-datanode/graylog-datanode-${version}-${gd-arch}.tgz";
-      hash = "sha256-APJWHpvdBACh+IPfEw4lo1PiAhtx2fMWHXNlwrjfpWY=";
+      hash = "sha256-CS5MzMVjQYoQ6gN2vXdZPArmcZKZ/vn8v92jOBDDQPc=";
     };
     "aarch64-linux" = fetchurl {
       url = "https://downloads.graylog.org/releases/graylog-datanode/graylog-datanode-${version}-${gd-arch}.tgz";
-      hash = "";
+      hash = "sha256-zKw1+0/ajg4s/rdVaj0BMBM9qIJX9IQqal09l8facog=";
     };
   };
   src = sources.${currentSystem} or (throw "Unsupported system: ${currentSystem}");

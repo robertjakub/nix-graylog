@@ -2,34 +2,24 @@
   lib,
   buildGoModule,
   fetchFromGitHub,
-  fetchpatch,
   ...
 }:
 buildGoModule (finalAttrs: {
   pname = "graylog-sidecar";
-  version = "1.5.2";
+  version = "1.5.6";
 
   src = fetchFromGitHub {
     owner = "Graylog2";
     repo = "collector-sidecar";
     tag = finalAttrs.version;
-    hash = "sha256-xj/6Zx3BL95A2YvXjacN2tLz8+cD3QpPx566xRJ5Lus=";
+    hash = "sha256-dKnvpjWToeZWVkFvfIjTC+vDtjTcMpeUXDC93E+PG0Y=";
   };
 
-  patches = [
-    (fetchpatch {
-      # Don't log expanded environment variables
-      name = "vendor-pr529.patch";
-      url = "https://github.com/Graylog2/collector-sidecar/commit/a9d8d06d2aa2baa11933c2ed65d6d9ce65945bc3.patch";
-      hash = "sha256-bM7v8CsJa65oCc9crLtBTFMzDvBAFNrlZaRdjQLWWYQ=";
-    })
-  ];
-
-  vendorHash = "sha256-ud+OBUr0H08zMGPBIaQJwnalLRczvkDrmOTVRhoTSPk=";
+  vendorHash = "sha256-7Ok7wgh/KC6/1/VnXPwRh1hD3Zu+hDVdQBq5Ck+HYP4=";
 
   ldflags = [
     # gitrev/version req'd for a connectivity with Graylog-server
-    "-X github.com/Graylog2/collector-sidecar/common.GitRevision=1069fb7"
+    "-X github.com/Graylog2/collector-sidecar/common.GitRevision=f680afe"
     "-X github.com/Graylog2/collector-sidecar/common.CollectorVersion=${finalAttrs.version}"
     "-X github.com/Graylog2/collector-sidecar/common.CollectorVersionSuffix=-nixos"
   ];
