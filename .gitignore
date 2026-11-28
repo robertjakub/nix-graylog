@@ -1,2 +1,7 @@
 .DS_Store
 .direnv
+
+tmp/
+
+# nix build results
+result*
