@@ -8,12 +8,12 @@
   coreutils,
   gnugrep,
 }: let
-  version = "7.2.2";
+  version = "7.2.3";
   opensearchVersion = "2.19.6";
 
   hashes = {
-    "x86_64-linux" = "sha256-AykDM5737tSEU8WTwgEopH6McGUDEiVgTlk+4mhwMp8=";
-    "aarch64-linux" = "sha256-KWRMRWr6wU0rnWwcbnwF0eLTwi7CFzhmkbYI1vqBiv4=";
+    "x86_64-linux" = "sha256-8lFJHeN/UQCVbbRVmjE7cWQJPeCrVL0+UeaSkUNIN6k=";
+    "aarch64-linux" = "sha256-Q3lIE4yyQDm0nZ4YZzYJNuJv9NOLe5yDwq31mIx/RyE=";
   };
 
   currentSystem = stdenv.hostPlatform.system;
