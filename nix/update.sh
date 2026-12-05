@@ -4,7 +4,7 @@
 # Version discovery:
 #   Open server lines     Maven Central metadata (every point release)
 #   Enterprise / DataNode lockstep with the Open line, tarball HEAD-probed
-#   Sidecar / Collector   GitHub releases API (+ a build-fix loop for vendorHash)
+#   Sidecar / Collector / Beats GitHub releases API (+ a build-fix loop for vendorHash)
 #   Forwarder             no public index — bump with --forwarder-version
 #   Plugins               maintained by hand (upstreams tag by target server version)
 #
@@ -57,8 +57,8 @@ while [ $# -gt 0 ]; do
 done
 
 case $ONLY in
-all | server | enterprise | datanode | forwarder | sidecar | collector) ;;
-*) die "--only must be one of server|enterprise|datanode|forwarder|sidecar|collector" ;;
+all | server | enterprise | datanode | forwarder | sidecar | collector | beats) ;;
+*) die "--only must be one of server|enterprise|datanode|forwarder|sidecar|collector|beats" ;;
 esac
 case $LINE in
 all | 63 | 70 | 71 | 72) ;;
@@ -80,12 +80,16 @@ line_scope() { [ "$LINE" = all ] || [ "$LINE" = "$1" ]; }
 cur_ver() { sed -nE 's/^[[:space:]]*version = "([^"]+)";.*/\1/p' "$1" | head -n1; }
 cur_osh() { sed -nE 's/^[[:space:]]*opensearchVersion = "([^"]+)";.*/\1/p' "$1" | head -n1; }
 
-set_ver() { sed -Ei "s/^([[:space:]]*version = \")[^\"]*(\".*)$/\1$2\2/" "$1"; }
-set_osh() { sed -Ei "s/^([[:space:]]*opensearchVersion = \")[^\"]*(\".*)$/\1$2\2/" "$1"; }
-set_hash() { sed -Ei "s/^([[:space:]]*hash = \")[^\"]*(\".*)$/\1$2\2/" "$1"; }
-set_rev() { sed -Ei "s/^([[:space:]]*gitRev = \")[^\"]*(\".*)$/\1$2\2/" "$1"; }
-set_vend() { sed -Ei "s/^([[:space:]]*vendorHash = \")[^\"]*(\".*)$/\1$2\2/" "$1"; }
-set_hash_key() { sed -Ei "s/(\"$2\" = \")[^\"]*(\".*)$/\1$3\2/" "$1"; }
+# '|' delimiter: SRI hashes are base64 and contain '/', which would truncate
+# a '/'-delimited 's' expression ("unknown option to 's'")
+set_ver() { sed -Ei "s|^([[:space:]]*version = \")[^\"]*(\".*)$|\1$2\2|" "$1"; }
+set_osh() { sed -Ei "s|^([[:space:]]*opensearchVersion = \")[^\"]*(\".*)$|\1$2\2|" "$1"; }
+set_hash() { sed -Ei "s|^([[:space:]]*hash = \")[^\"]*(\".*)$|\1$2\2|" "$1"; }
+set_rev() { sed -Ei "s|^([[:space:]]*gitRev = \")[^\"]*(\".*)$|\1$2\2|" "$1"; }
+set_vend() { sed -Ei "s|^([[:space:]]*vendorHash = \")[^\"]*(\".*)$|\1$2\2|" "$1"; }
+# restrict to the hashes = { ... }; block: the datanode package.nix has a
+# second system-keyed attrset (graylogDatanodeArchs) that must not be touched
+set_hash_key() { sed -Ei "/hashes = \\{/,/\\};/s|(\"$2\" = \")[^\"]*(\".*)$|\1$3\2|" "$1"; }
 
 # --- version discovery --------------------------------------------------------
 
@@ -286,6 +290,36 @@ update_go_pkg() { # repo attr file family
   fi
 }
 
+update_beats() {
+  in_scope beats || return 0
+  local file=nix/pkgs/beats-9/package.nix
+  local want cur hash url
+  # 9.x line only: the suite is pinned to the 9 major, ignore newer majors
+  want=$(gh_api "/repos/elastic/beats/releases/latest" |
+    jq -r '.tag_name | select(test("^v9\\."))' || true)
+  if [ -z "$want" ]; then
+    warn "no 9.x GitHub release found for elastic/beats"
+    return 0
+  fi
+  want=${want#v}
+  cur=$(cur_ver "$file")
+  if [ "$cur" = "$want" ]; then
+    ok "beats" "up to date ($cur)"
+    return 0
+  fi
+  drift "beats" "$cur" "$want"
+  [ "$MODE" = apply ] || return 0
+  url="https://github.com/elastic/beats/archive/refs/tags/v${want}.tar.gz"
+  hash=$(sri_unpack "$url")
+  set_ver "$file" "$want"
+  set_hash "$file" "$hash"
+  # one shared vendorHash for the whole suite — fixing it via one attr
+  # fixes the single let-binding in the file
+  if fix_vendor filebeat_9 "$file"; then
+    CHANGED+=(filebeat_9 metricbeat_9 auditbeat_9 heartbeat_9 packetbeat_9)
+  fi
+}
+
 # --- main ---------------------------------------------------------------------
 
 printf 'graylog-update (%s)\n' "$MODE"
@@ -302,6 +336,7 @@ done
 update_forwarder
 update_go_pkg Graylog2/collector-sidecar graylog-sidecar nix/pkgs/graylog-sidecar/package.nix sidecar
 update_go_pkg Graylog2/collector graylog-collector nix/pkgs/graylog-collector/package.nix collector
+update_beats
 
 if [ "$MODE" = apply ]; then
   if [ "${#CHANGED[@]}" -gt 0 ]; then

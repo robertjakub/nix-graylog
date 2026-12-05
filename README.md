@@ -154,6 +154,7 @@ nix build .#graylog            # Open server;          binary: result/bin/graylo
 nix build .#graylog-datanode   # DataNode;             binary: result/bin/graylog-datanode
 nix build .#graylog-enterprise # Enterprise binaries
 nix build .#graylog-sidecar    # sidecar agent;        binary: result/bin/graylog-sidecar
+nix build .#filebeat           # Elastic Beats 9.x:    filebeat, metricbeat, auditbeat, heartbeat, packetbeat
 nix build .#graylog_71         # pin an older server revision
 ```
 
@@ -297,7 +298,7 @@ services.graylog-sidecar = {
   enable = true;
   settings.server_url = "https://graylog.example.com/api/";
   credentials.apiTokenFile = config.sops.secrets."graylog/sidecar-token".path;
-  collectors = [ pkgs.graylog-collector ];  # binaries the sidecar may run
+  collectors = [ pkgs.graylog-collector pkgs.filebeat ];  # binaries the sidecar may run
 };
 ```
 
@@ -341,6 +342,7 @@ How each family is discovered and what gets bumped:
 | `graylog-enterprise_*` | lockstep with the Open line; tarball HEAD-probed before bumping | `version`, tarball hash |
 | `graylog-datanode_*` | lockstep with the Open line; both arch tarballs probed | `version`, `opensearchVersion` (read from the tarball), both arch hashes |
 | `graylog-sidecar`, `graylog-collector` | GitHub releases API | `version`, `gitRev`, source hash, `vendorHash` (automatic build-fix loop) |
+| `filebeat` et al. (Beats 9.x) | GitHub releases API, 9.x line only | `version`, source hash, `vendorHash` (automatic build-fix loop, shared by the suite) |
 | `graylog-forwarder_7` | no public index — bump explicitly | `version`, tarball hash |
 
 Scope the run to one family or revision line:

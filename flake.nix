@@ -42,10 +42,25 @@
         graylog-collector = callPackage ./nix/pkgs/graylog-collector/package.nix {};
         graylog-sidecar = callPackage ./nix/pkgs/graylog-sidecar/package.nix {};
 
+        # Elastic Beats 9.x collectors (sidecar-manageable)
+        inherit
+          (callPackage ./nix/pkgs/beats-9/package.nix {})
+          filebeat_9
+          metricbeat_9
+          auditbeat_9
+          heartbeat_9
+          packetbeat_9
+          ;
+
         # unversioned aliases: latest of each component
         graylog = graylog_72;
         graylog-enterprise = graylog-enterprise_72;
         graylog-forwarder = graylog-forwarder_7;
+        filebeat = filebeat_9;
+        metricbeat = metricbeat_9;
+        auditbeat = auditbeat_9;
+        heartbeat = heartbeat_9;
+        packetbeat = packetbeat_9;
         default = graylog;
       }
       # server plugins: a combined env for the module's `plugins` option
@@ -99,6 +114,16 @@
           graylog-forwarder_7
           graylog-collector
           graylog-sidecar
+          filebeat
+          metricbeat
+          auditbeat
+          heartbeat
+          packetbeat
+          filebeat_9
+          metricbeat_9
+          auditbeat_9
+          heartbeat_9
+          packetbeat_9
           ;
 
         # server plugins, nixpkgs-style scope: pkgs.graylogPlugins.<name>
@@ -199,6 +224,11 @@
           graylog-forwarder_7 = self.packages.${system}.graylog-forwarder_7;
           graylog-collector = self.packages.${system}.graylog-collector;
           graylog-sidecar = self.packages.${system}.graylog-sidecar;
+          filebeat_9 = self.packages.${system}.filebeat_9;
+          metricbeat_9 = self.packages.${system}.metricbeat_9;
+          auditbeat_9 = self.packages.${system}.auditbeat_9;
+          heartbeat_9 = self.packages.${system}.heartbeat_9;
+          packetbeat_9 = self.packages.${system}.packetbeat_9;
           # the combined env builds every plugin from the scope
           graylog-plugins = self.packages.${system}.graylog-plugins;
 
@@ -423,6 +453,31 @@
           type = "app";
           program = "${self.packages.${system}.graylog-collector}/bin/graylog-collector";
           meta.description = "Graylog Collector";
+        };
+        filebeat = {
+          type = "app";
+          program = "${self.packages.${system}.filebeat}/bin/filebeat";
+          meta.description = "Elastic Filebeat 9.x";
+        };
+        metricbeat = {
+          type = "app";
+          program = "${self.packages.${system}.metricbeat}/bin/metricbeat";
+          meta.description = "Elastic Metricbeat 9.x";
+        };
+        auditbeat = {
+          type = "app";
+          program = "${self.packages.${system}.auditbeat}/bin/auditbeat";
+          meta.description = "Elastic Auditbeat 9.x";
+        };
+        heartbeat = {
+          type = "app";
+          program = "${self.packages.${system}.heartbeat}/bin/heartbeat";
+          meta.description = "Elastic Heartbeat 9.x";
+        };
+        packetbeat = {
+          type = "app";
+          program = "${self.packages.${system}.packetbeat}/bin/packetbeat";
+          meta.description = "Elastic Packetbeat 9.x";
         };
         update = {
           type = "app";
