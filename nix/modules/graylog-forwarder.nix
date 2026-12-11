@@ -17,8 +17,8 @@ in {
     enable = lib.mkEnableOption "Graylog Forwarder, a standalone agent that sends log data to a Graylog cluster";
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.graylog-forwarder;
-      defaultText = lib.literalExpression "graylog-forwarder";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.forwarder;
+      defaultText = lib.literalExpression "forwarder";
       description = "The graylog-forwarder package to run.";
     };
 

@@ -26,8 +26,8 @@ in {
       enable = lib.mkEnableOption "Graylog DataNode, a bundled OpenSearch data node for Graylog";
       package = lib.mkOption {
         type = lib.types.package;
-        default = self.packages.${pkgs.stdenv.hostPlatform.system}.graylog-datanode;
-        defaultText = lib.literalExpression "graylog-datanode";
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.datanode;
+        defaultText = lib.literalExpression "datanode";
         description = "The graylog-datanode package to run.";
       };
 

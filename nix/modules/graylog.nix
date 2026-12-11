@@ -25,8 +25,8 @@ in {
       enable = lib.mkEnableOption "Graylog Open, a log management solution";
       package = lib.mkOption {
         type = lib.types.package;
-        default = self.packages.${pkgs.stdenv.hostPlatform.system}.graylog;
-        defaultText = lib.literalExpression "graylog";
+        default = self.packages.${pkgs.stdenv.hostPlatform.system}.server;
+        defaultText = lib.literalExpression "server";
         description = "The graylog package to run.";
         apply = pkg:
           pkg.override (old: {
@@ -185,7 +185,7 @@ in {
       plugins = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = [];
-        example = lib.literalExpression "with graylogPlugins; [ output-syslog ]";
+        example = lib.literalExpression "with plugins; [ output-syslog ]";
         description = "List of plugins to add to Graylog.";
       };
     }

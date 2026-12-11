@@ -11,8 +11,8 @@ in {
     enable = lib.mkEnableOption "Graylog Collector, a lightweight log collector agent";
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.graylog-collector;
-      defaultText = lib.literalExpression "graylog-collector";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.collector;
+      defaultText = lib.literalExpression "collector";
       description = "The graylog-collector package to run.";
     };
 
