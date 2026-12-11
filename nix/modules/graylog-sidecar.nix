@@ -22,8 +22,8 @@ in {
     enable = lib.mkEnableOption "Graylog Sidecar, a collector management daemon";
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.graylog-sidecar;
-      defaultText = lib.literalExpression "graylog-sidecar";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.sidecar;
+      defaultText = lib.literalExpression "sidecar";
       description = "The graylog-sidecar package to run.";
     };
 

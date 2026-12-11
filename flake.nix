@@ -26,21 +26,21 @@
     in
       rec {
         # Graylog Open
-        graylog_63 = callPackage ./nix/pkgs/graylog-63/package.nix {};
-        graylog_70 = callPackage ./nix/pkgs/graylog-70/package.nix {};
-        graylog_71 = callPackage ./nix/pkgs/graylog-71/package.nix {};
-        graylog_72 = callPackage ./nix/pkgs/graylog-72/package.nix {};
+        server_63 = callPackage ./nix/pkgs/graylog-63/package.nix {};
+        server_70 = callPackage ./nix/pkgs/graylog-70/package.nix {};
+        server_71 = callPackage ./nix/pkgs/graylog-71/package.nix {};
+        server_72 = callPackage ./nix/pkgs/graylog-72/package.nix {};
 
         # Graylog Enterprise (unix)
-        graylog-enterprise_63 = callPackage ./nix/pkgs/graylog-enterprise-63/package.nix {};
-        graylog-enterprise_70 = callPackage ./nix/pkgs/graylog-enterprise-70/package.nix {};
-        graylog-enterprise_71 = callPackage ./nix/pkgs/graylog-enterprise-71/package.nix {};
-        graylog-enterprise_72 = callPackage ./nix/pkgs/graylog-enterprise-72/package.nix {};
+        enterprise_63 = callPackage ./nix/pkgs/graylog-enterprise-63/package.nix {};
+        enterprise_70 = callPackage ./nix/pkgs/graylog-enterprise-70/package.nix {};
+        enterprise_71 = callPackage ./nix/pkgs/graylog-enterprise-71/package.nix {};
+        enterprise_72 = callPackage ./nix/pkgs/graylog-enterprise-72/package.nix {};
 
         # collectors
-        graylog-forwarder_7 = callPackage ./nix/pkgs/graylog-forwarder-7/package.nix {};
-        graylog-collector = callPackage ./nix/pkgs/graylog-collector/package.nix {};
-        graylog-sidecar = callPackage ./nix/pkgs/graylog-sidecar/package.nix {};
+        forwarder_7 = callPackage ./nix/pkgs/graylog-forwarder-7/package.nix {};
+        collector = callPackage ./nix/pkgs/graylog-collector/package.nix {};
+        sidecar = callPackage ./nix/pkgs/graylog-sidecar/package.nix {};
 
         # Elastic Beats 9.x collectors (sidecar-manageable)
         inherit
@@ -53,17 +53,18 @@
           ;
 
         # unversioned aliases: latest of each component
-        graylog = graylog_72;
-        graylog-enterprise = graylog-enterprise_72;
-        graylog-forwarder = graylog-forwarder_7;
+        server = server_72;
+        enterprise = enterprise_72;
+        forwarder = forwarder_7;
         filebeat = filebeat_9;
         metricbeat = metricbeat_9;
         auditbeat = auditbeat_9;
         heartbeat = heartbeat_9;
         packetbeat = packetbeat_9;
-        default = graylog;
+        default = server;
       }
-      # server plugins: a combined env for the module's `plugins` option
+      # server plugins: the scope of individual plugins plus a combined env
+      # for the module's `plugins` option
       // (
         let
           # callPackage wraps the scope with override* function attrs — keep
@@ -71,10 +72,11 @@
           plugins =
             pkgs.lib.filterAttrs (_: v: pkgs.lib.isDerivation v)
             (callPackage ./nix/pkgs/graylog-plugins/package.nix {
-              graylogPackage = self.packages.${system}.graylog;
+              graylogPackage = self.packages.${system}.server;
             });
         in {
-          graylog-plugins = pkgs.buildEnv {
+          inherit plugins;
+          plugins-env = pkgs.buildEnv {
             name = "graylog-plugins";
             paths = pkgs.lib.attrValues plugins;
             pathsToLink = ["/plugin"];
@@ -86,34 +88,34 @@
       // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system)
       rec {
         # Graylog DataNode (bundles OpenSearch)
-        graylog-datanode_63 = callPackage ./nix/pkgs/graylog-datanode-63/package.nix {};
-        graylog-datanode_70 = callPackage ./nix/pkgs/graylog-datanode-70/package.nix {};
-        graylog-datanode_71 = callPackage ./nix/pkgs/graylog-datanode-71/package.nix {};
-        graylog-datanode_72 = callPackage ./nix/pkgs/graylog-datanode-72/package.nix {};
+        datanode_63 = callPackage ./nix/pkgs/graylog-datanode-63/package.nix {};
+        datanode_70 = callPackage ./nix/pkgs/graylog-datanode-70/package.nix {};
+        datanode_71 = callPackage ./nix/pkgs/graylog-datanode-71/package.nix {};
+        datanode_72 = callPackage ./nix/pkgs/graylog-datanode-72/package.nix {};
 
-        graylog-datanode = graylog-datanode_72;
+        datanode = datanode_72;
       });
 
     overlays.default = final: prev: let
-      pkgs = self.packages.${final.stdenv.hostPlatform.system};
+      pkgs = self.packages.${prev.stdenv.hostPlatform.system};
     in
       {
         inherit
           (pkgs)
-          graylog
-          graylog_63
-          graylog_70
-          graylog_71
-          graylog_72
-          graylog-enterprise
-          graylog-enterprise_63
-          graylog-enterprise_70
-          graylog-enterprise_71
-          graylog-enterprise_72
-          graylog-forwarder
-          graylog-forwarder_7
-          graylog-collector
-          graylog-sidecar
+          server
+          server_63
+          server_70
+          server_71
+          server_72
+          enterprise
+          enterprise_63
+          enterprise_70
+          enterprise_71
+          enterprise_72
+          forwarder
+          forwarder_7
+          collector
+          sidecar
           filebeat
           metricbeat
           auditbeat
@@ -126,24 +128,24 @@
           packetbeat_9
           ;
 
-        # server plugins, nixpkgs-style scope: pkgs.graylogPlugins.<name>
+        # server plugins scope: pkgs.plugins.<name>
         # (filter: callPackage wraps the scope with override* function attrs)
-        graylogPlugins =
+        plugins =
           final.recurseIntoAttrs
           (final.lib.filterAttrs (_: v: final.lib.isDerivation v) (
-            final.callPackage ./nix/pkgs/graylog-plugins/package.nix {graylogPackage = final.graylog;}
+            final.callPackage ./nix/pkgs/graylog-plugins/package.nix {graylogPackage = final.server;}
           ));
       }
       # linux-only distributions: selecting them elsewhere would trip the
       # unsupported-system check (their meta.platforms is linux-only)
-      // nixpkgs.lib.optionalAttrs final.stdenv.isLinux {
+      // nixpkgs.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
         inherit
           (pkgs)
-          graylog-datanode
-          graylog-datanode_63
-          graylog-datanode_70
-          graylog-datanode_71
-          graylog-datanode_72
+          datanode
+          datanode_63
+          datanode_70
+          datanode_71
+          datanode_72
           ;
       };
 
@@ -213,24 +215,24 @@
             touch $out
           '';
 
-          graylog_63 = self.packages.${system}.graylog_63;
-          graylog_70 = self.packages.${system}.graylog_70;
-          graylog_71 = self.packages.${system}.graylog_71;
-          graylog_72 = self.packages.${system}.graylog_72;
-          graylog-enterprise_63 = self.packages.${system}.graylog-enterprise_63;
-          graylog-enterprise_70 = self.packages.${system}.graylog-enterprise_70;
-          graylog-enterprise_71 = self.packages.${system}.graylog-enterprise_71;
-          graylog-enterprise_72 = self.packages.${system}.graylog-enterprise_72;
-          graylog-forwarder_7 = self.packages.${system}.graylog-forwarder_7;
-          graylog-collector = self.packages.${system}.graylog-collector;
-          graylog-sidecar = self.packages.${system}.graylog-sidecar;
+          server_63 = self.packages.${system}.server_63;
+          server_70 = self.packages.${system}.server_70;
+          server_71 = self.packages.${system}.server_71;
+          server_72 = self.packages.${system}.server_72;
+          enterprise_63 = self.packages.${system}.enterprise_63;
+          enterprise_70 = self.packages.${system}.enterprise_70;
+          enterprise_71 = self.packages.${system}.enterprise_71;
+          enterprise_72 = self.packages.${system}.enterprise_72;
+          forwarder_7 = self.packages.${system}.forwarder_7;
+          collector = self.packages.${system}.collector;
+          sidecar = self.packages.${system}.sidecar;
           filebeat_9 = self.packages.${system}.filebeat_9;
           metricbeat_9 = self.packages.${system}.metricbeat_9;
           auditbeat_9 = self.packages.${system}.auditbeat_9;
           heartbeat_9 = self.packages.${system}.heartbeat_9;
           packetbeat_9 = self.packages.${system}.packetbeat_9;
           # the combined env builds every plugin from the scope
-          graylog-plugins = self.packages.${system}.graylog-plugins;
+          plugins-env = self.packages.${system}.plugins-env;
 
           # the deprecation shim: every nixpkgs graylog attr throws, plain
           # pkgs keeps evaluating (eval-only; runs on every platform)
@@ -255,10 +257,10 @@
         }
         // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
           # linux-only distributions
-          graylog-datanode_63 = self.packages.${system}.graylog-datanode_63;
-          graylog-datanode_70 = self.packages.${system}.graylog-datanode_70;
-          graylog-datanode_71 = self.packages.${system}.graylog-datanode_71;
-          graylog-datanode_72 = self.packages.${system}.graylog-datanode_72;
+          datanode_63 = self.packages.${system}.datanode_63;
+          datanode_70 = self.packages.${system}.datanode_70;
+          datanode_71 = self.packages.${system}.datanode_71;
+          datanode_72 = self.packages.${system}.datanode_72;
 
           # Eval-only module checks: force the NixOS module configs without
           # touching a bootloader, so they stay cheap and pass on any host.
@@ -431,27 +433,27 @@
       rec {
         graylog = {
           type = "app";
-          program = "${self.packages.${system}.graylog}/bin/graylogctl";
+          program = "${self.packages.${system}.server}/bin/graylogctl";
           meta.description = "Graylog Open server";
         };
         graylog-enterprise = {
           type = "app";
-          program = "${self.packages.${system}.graylog-enterprise}/bin/graylogctl";
+          program = "${self.packages.${system}.enterprise}/bin/graylogctl";
           meta.description = "Graylog Enterprise server";
         };
         graylog-forwarder = {
           type = "app";
-          program = "${self.packages.${system}.graylog-forwarder}/bin/graylog-forwarder";
+          program = "${self.packages.${system}.forwarder}/bin/graylog-forwarder";
           meta.description = "Graylog Forwarder";
         };
         graylog-sidecar = {
           type = "app";
-          program = "${self.packages.${system}.graylog-sidecar}/bin/graylog-sidecar";
+          program = "${self.packages.${system}.sidecar}/bin/graylog-sidecar";
           meta.description = "Graylog Sidecar";
         };
         graylog-collector = {
           type = "app";
-          program = "${self.packages.${system}.graylog-collector}/bin/graylog-collector";
+          program = "${self.packages.${system}.collector}/bin/graylog-collector";
           meta.description = "Graylog Collector";
         };
         filebeat = {
@@ -489,7 +491,7 @@
       // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-linux" system) {
         graylog-datanode = {
           type = "app";
-          program = "${self.packages.${system}.graylog-datanode}/bin/graylog-datanode";
+          program = "${self.packages.${system}.datanode}/bin/graylog-datanode";
           meta.description = "Graylog DataNode";
         };
       });

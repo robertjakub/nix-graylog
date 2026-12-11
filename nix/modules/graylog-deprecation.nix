@@ -17,17 +17,17 @@
   deprecationOverlay = final: prev: {
     # Graylog Open 6.0/6.1 — the only server packages left in nixpkgs; the
     # flake packages the 6.3 line and the current 7.x line
-    "graylog-6_0" = deprecate "graylog-6_0" "packages.<system>.graylog_63, or the current graylog_70/71/72 line";
-    "graylog-6_1" = deprecate "graylog-6_1" "packages.<system>.graylog_63, or the current graylog_70/71/72 line";
+    "graylog-6_0" = deprecate "graylog-6_0" "packages.<system>.server_63, or the current server_70/71/72 line";
+    "graylog-6_1" = deprecate "graylog-6_1" "packages.<system>.server_63, or the current server_70/71/72 line";
 
     # plain `graylog` is gone from nixpkgs: hand migrations the pointer
     # instead of an attribute-missing error (a nix-graylog overlay applied
     # earlier wins through the `or` fallback)
-    graylog = prev.graylog or (deprecate "graylog" "packages.<system>.graylog");
+    graylog = prev.graylog or (deprecate "graylog" "packages.<system>.server");
 
     # stale plugin scope (upstreams targeting Graylog 2.4-3.3); the flake
-    # ships current plugins as graylog-plugins and its own graylogPlugins
-    graylogPlugins = deprecate "graylogPlugins" "packages.<system>.graylog-plugins, or the nix-graylog overlay's graylogPlugins scope";
+    # ships current plugins as plugins/plugins-env and its own plugins scope
+    graylogPlugins = deprecate "graylogPlugins" "packages.<system>.plugins, or the nix-graylog overlay's plugins scope";
   };
 in {
   nixpkgs.overlays = [deprecationOverlay];
