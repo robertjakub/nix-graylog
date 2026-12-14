@@ -1,9 +1,10 @@
-{self}: {
-  config,
-  lib,
-  pkgs,
-  ...
-}: let
+{ self }:
+{ config
+, lib
+, pkgs
+, ...
+}:
+let
   libFile = import ./lib.nix;
   cfg = config.services.graylog-forwarder;
 
@@ -12,7 +13,8 @@
     name = "graylog-forwarder.conf";
     settings = cfg.settings;
   };
-in {
+in
+{
   options.services.graylog-forwarder = {
     enable = lib.mkEnableOption "Graylog Forwarder, a standalone agent that sends log data to a Graylog cluster";
     package = lib.mkOption {
@@ -23,7 +25,7 @@ in {
     };
 
     settings = lib.mkOption {
-      default = {};
+      default = { };
       type = lib.types.submodule {
         freeformType = lib.types.anything;
         options = {
@@ -89,39 +91,40 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    (libFile.mkUserConfig {inherit lib cfg;})
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      (libFile.mkUserConfig { inherit lib cfg; })
 
-    {
-      systemd.tmpfiles.rules = [
-        "d '${dirOf cfg.settings.node_id_file}' 0700 ${cfg.user} - - -"
-      ];
-
-      systemd.services.graylog-forwarder = {
-        description = "Graylog Forwarder";
-        wantedBy = ["multi-user.target"];
-        after = ["network.target"];
-        path = [
-          pkgs.which
-          pkgs.procps
+      {
+        systemd.tmpfiles.rules = [
+          "d '${dirOf cfg.settings.node_id_file}' 0700 ${cfg.user} - - -"
         ];
-        serviceConfig =
-          {
-            LoadCredential = ["grpcApiToken:${cfg.credentials.grpcApiTokenFile}"];
+
+        systemd.services.graylog-forwarder = {
+          description = "Graylog Forwarder";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network.target" ];
+          path = [
+            pkgs.which
+            pkgs.procps
+          ];
+          serviceConfig = {
+            LoadCredential = [ "grpcApiToken:${cfg.credentials.grpcApiTokenFile}" ];
             User = cfg.user;
             StateDirectory = "graylog-forwarder";
             Restart = "on-failure";
             RestartSec = "10s";
           }
-          // (libFile.hardening {inherit lib;});
-        script = ''
-          set -eou pipefail
-          shopt -s inherit_errexit
+          // (libFile.hardening { inherit lib; });
+          script = ''
+            set -eou pipefail
+            shopt -s inherit_errexit
 
-          GRAYLOG_FORWARDER_GRPC_API_TOKEN="$(<"$CREDENTIALS_DIRECTORY/grpcApiToken")" \
-          ${cfg.package}/bin/graylog-forwarder run -f ${settings-ini}
-        '';
-      };
-    }
-  ]);
+            GRAYLOG_FORWARDER_GRPC_API_TOKEN="$(<"$CREDENTIALS_DIRECTORY/grpcApiToken")" \
+            ${cfg.package}/bin/graylog-forwarder run -f ${settings-ini}
+          '';
+        };
+      }
+    ]
+  );
 }

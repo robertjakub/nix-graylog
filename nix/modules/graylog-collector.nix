@@ -1,12 +1,14 @@
-{self}: {
-  config,
-  lib,
-  pkgs,
-  ...
-}: let
+{ self }:
+{ config
+, lib
+, pkgs
+, ...
+}:
+let
   libFile = import ./lib.nix;
   cfg = config.services.graylog-collector;
-in {
+in
+{
   options.services.graylog-collector = {
     enable = lib.mkEnableOption "Graylog Collector, a lightweight log collector agent";
     package = lib.mkOption {
@@ -36,21 +38,21 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    (libFile.mkUserConfig {
-      inherit lib cfg;
-      extraGroups = ["systemd-journal"];
-    })
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      (libFile.mkUserConfig {
+        inherit lib cfg;
+        extraGroups = [ "systemd-journal" ];
+      })
 
-    {
-      systemd.services.graylog-collector = {
-        description = "Graylog Collector";
-        wantedBy = ["multi-user.target"];
-        after = ["network.target"];
-        environment.GLC_SERVER__AUTH__ENROLLMENT_ENDPOINT = "${cfg.enrollmentEndpoint}";
-        serviceConfig =
-          {
-            LoadCredential = ["enrollmentToken:${cfg.credentials.enrollmentTokenFile}"];
+      {
+        systemd.services.graylog-collector = {
+          description = "Graylog Collector";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network.target" ];
+          environment.GLC_SERVER__AUTH__ENROLLMENT_ENDPOINT = "${cfg.enrollmentEndpoint}";
+          serviceConfig = {
+            LoadCredential = [ "enrollmentToken:${cfg.credentials.enrollmentTokenFile}" ];
             User = cfg.user;
             StateDirectory = "graylog-collector";
             Restart = "on-failure";
@@ -61,14 +63,15 @@ in {
             # the collector backend may need /dev/kmsg for journal reads
             privateDevices = false;
           });
-        script = ''
-          set -eou pipefail
-          shopt -s inherit_errexit
+          script = ''
+            set -eou pipefail
+            shopt -s inherit_errexit
 
-          GLC_SERVER__AUTH__ENROLLMENT_TOKEN="$(<"$CREDENTIALS_DIRECTORY/enrollmentToken")" \
-          ${cfg.package}/bin/graylog-collector supervisor
-        '';
-      };
-    }
-  ]);
+            GLC_SERVER__AUTH__ENROLLMENT_TOKEN="$(<"$CREDENTIALS_DIRECTORY/enrollmentToken")" \
+            ${cfg.package}/bin/graylog-collector supervisor
+          '';
+        };
+      }
+    ]
+  );
 }

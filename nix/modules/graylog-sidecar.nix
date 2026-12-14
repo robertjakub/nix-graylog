@@ -1,9 +1,10 @@
-{self}: {
-  config,
-  lib,
-  pkgs,
-  ...
-}: let
+{ self }:
+{ config
+, lib
+, pkgs
+, ...
+}:
+let
   libFile = import ./lib.nix;
   cfg = config.services.graylog-sidecar;
 
@@ -13,11 +14,12 @@
     "CAP_AUDIT_READ"
     "CAP_FOWNER"
   ];
-  yaml-format = pkgs.formats.yaml {};
-  settings-yaml =
-    yaml-format.generate "graylog-sidecar.yml"
-    (lib.filterAttrs (_: v: v != null) cfg.settings);
-in {
+  yaml-format = pkgs.formats.yaml { };
+  settings-yaml = yaml-format.generate "graylog-sidecar.yml" (
+    lib.filterAttrs (_: v: v != null) cfg.settings
+  );
+in
+{
   options.services.graylog-sidecar = {
     enable = lib.mkEnableOption "Graylog Sidecar, a collector management daemon";
     package = lib.mkOption {
@@ -29,12 +31,12 @@ in {
 
     collectors = lib.mkOption {
       type = with lib.types; listOf package;
-      default = [];
+      default = [ ];
       description = "The list of collector packages that the Sidecar is authorized to execute.";
     };
 
     settings = lib.mkOption {
-      default = {};
+      default = { };
       type = lib.types.submodule {
         freeformType = yaml-format.type;
         options = {
@@ -64,8 +66,11 @@ in {
 
           tags = lib.mkOption {
             type = lib.types.listOf lib.types.str;
-            default = [];
-            example = ["application" "database"];
+            default = [ ];
+            example = [
+              "application"
+              "database"
+            ];
             description = "Tags used to assign collector configurations to this Sidecar.";
           };
 
@@ -77,7 +82,7 @@ in {
 
           list_log_files = lib.mkOption {
             type = with lib.types; listOf str;
-            default = ["/var/log"];
+            default = [ "/var/log" ];
             description = "Log file paths displayed in the Graylog interface.";
           };
 
@@ -122,29 +127,29 @@ in {
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    (libFile.mkUserConfig {
-      inherit lib cfg;
-      extraGroups = ["systemd-journal"];
-    })
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      (libFile.mkUserConfig {
+        inherit lib cfg;
+        extraGroups = [ "systemd-journal" ];
+      })
 
-    {
-      services.graylog-sidecar.settings.server_api_token = "\${API_TOKEN}";
-      services.graylog-sidecar.settings.collector_binaries_accesslist = (
-        map (x: "${lib.getExe x}") cfg.collectors
-      );
+      {
+        services.graylog-sidecar.settings.server_api_token = "\${API_TOKEN}";
+        services.graylog-sidecar.settings.collector_binaries_accesslist = (
+          map (x: "${lib.getExe x}") cfg.collectors
+        );
 
-      environment.systemPackages = cfg.collectors;
+        environment.systemPackages = cfg.collectors;
 
-      systemd.services.graylog-sidecar = {
-        description = "Graylog Sidecar";
-        wantedBy = ["multi-user.target"];
-        after = ["network.target"];
-        startLimitIntervalSec = 60;
-        startLimitBurst = 3;
-        serviceConfig =
-          {
-            LoadCredential = ["apiToken:${cfg.credentials.apiTokenFile}"];
+        systemd.services.graylog-sidecar = {
+          description = "Graylog Sidecar";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network.target" ];
+          startLimitIntervalSec = 60;
+          startLimitBurst = 3;
+          serviceConfig = {
+            LoadCredential = [ "apiToken:${cfg.credentials.apiTokenFile}" ];
             StateDirectory = "graylog-sidecar";
             AmbientCapabilities = capabilities;
             User = cfg.user;
@@ -160,14 +165,15 @@ in {
             privateDevices = false;
             caps = capabilities;
           });
-        script = ''
-          set -eou pipefail
-          shopt -s inherit_errexit
+          script = ''
+            set -eou pipefail
+            shopt -s inherit_errexit
 
-          API_TOKEN="$(<"$CREDENTIALS_DIRECTORY/apiToken")" \
-          ${cfg.package}/bin/graylog-sidecar -c ${settings-yaml}
-        '';
-      };
-    }
-  ]);
+            API_TOKEN="$(<"$CREDENTIALS_DIRECTORY/apiToken")" \
+            ${cfg.package}/bin/graylog-sidecar -c ${settings-yaml}
+          '';
+        };
+      }
+    ]
+  );
 }
